@@ -13,7 +13,14 @@ public class RequestParser {
         String requestLine = reader.readLine();
         HashMap<String, String> headers = new HashMap<>();
 
+        if (requestLine == null) {
+            throw new IOException("Empty request");
+        }
+
         String[] parts = requestLine.split(" ");
+        if (parts.length != 3) {
+            throw new IOException("Invalid request line");
+        }
         String method = parts[0];
         String path = parts[1];
         String version = parts[2];
@@ -29,7 +36,7 @@ public class RequestParser {
         // 3. Read headers until empty line
         String headerLine;
         while ((headerLine = reader.readLine()) != null && !headerLine.isEmpty()) {
-            String[] headerParts = headerLine.split(":");
+            String[] headerParts = headerLine.split(":", 2);
             headers.put(headerParts[0], headerParts[1].trim());
         }
 
@@ -37,9 +44,16 @@ public class RequestParser {
         String contentLengthHeader = headers.get("Content-Length");
         if (contentLengthHeader != null) {
             int contentLength = Integer.parseInt(contentLengthHeader);
+
             char[] array = new char[contentLength];
-            reader.read(array);
-            String body = new String(array);
+            int totalRead = 0;
+
+            while(totalRead < contentLength){
+                int bytesRead = reader.read(array, totalRead, contentLength - totalRead);
+                if (bytesRead == -1) break;
+                totalRead += bytesRead;
+            }
+            String body = new String(array, 0, totalRead);
             request.setBody(body);
         }
 
