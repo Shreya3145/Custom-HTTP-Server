@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -17,6 +18,8 @@ public class HttpServer {
     ExecutorService threadPool;
     Router router;
     boolean isRunning;
+    List<Middleware> middlewareList = List.of(new LoggingMiddleware());
+
 
     public HttpServer(Router router){
         this.router = router;
@@ -79,7 +82,9 @@ public class HttpServer {
                 // 3. Route request using core.Router
                 HttpResponse response;
                 try {
-                    response = router.route(request);
+                    response = new HttpResponse();
+                    Chain chain = new Chain(middlewareList, router);
+                    chain.next(request, response);
                 } catch (Exception e) {
                     response = new HttpResponse();
                     response.setStatusCode(500);
@@ -87,7 +92,7 @@ public class HttpServer {
                     response.getHeaders().putIfAbsent("Content-Type", "text/plain");
                     response.setBody("Internal Server Error");
                 }
-                //Enhancment: Addding a connection
+                /* Enhancement: Adding a connection for multiple request and responses */
                 String connection = request.getHeaders().get("Connection");
                 boolean shouldClose = (connection != null && connection.equalsIgnoreCase("close"));
                 if (shouldClose) {

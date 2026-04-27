@@ -1,6 +1,7 @@
 package core;
 
 import models.HttpRequest;
+import utils.JsonUtil;
 
 import java.io.*;
 import java.util.HashMap;
@@ -55,9 +56,18 @@ public class RequestParser {
             }
             String body = new String(array, 0, totalRead);
             request.setBody(body);
+
+            //5. Adding JSON parsing
+            String contentType = headers.get("Content-Type");
+
+            if (contentType != null && contentType.contains("application/json")) {
+                request.setJsonBody(JsonUtil.parse(body));
+            }
         }
 
-        // 5. Return models.HttpRequest
+
+
+        // 6. Return models.HttpRequest
 
         return request; // placeholder
     }

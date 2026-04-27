@@ -12,5 +12,6 @@ public class HttpRequest {
     private String method;
     private String path;
     private String version;
+    Map<String, Object> jsonBody;
 
 }

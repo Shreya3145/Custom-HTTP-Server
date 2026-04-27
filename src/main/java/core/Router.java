@@ -22,11 +22,10 @@ public class Router {
         methodMap.put(method, handler);
     }
 
-    public HttpResponse route(HttpRequest request){
+    public void route(HttpRequest request, HttpResponse response){
         String path = request.getPath();
         String method = request.getMethod();
 
-        HttpResponse response = new HttpResponse();
         if(routes.containsKey(path) && routes.get(path).containsKey(method)){
             Handler handler = routes.get(path).get(method);
             handler.handle(request, response);
@@ -35,8 +34,6 @@ public class Router {
             response.setStatusCode(404);
             response.setStatusMessage("Not Found");
         }
-
-        return response;
 
     }
 }
