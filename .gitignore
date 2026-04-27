@@ -1,0 +1,35 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDEs
+.vscode/
+.idea/
+*.iml
+
+# Build folders
+target/
+build/
+out/
+
+# Compiled files
+*.class
+
+# Logs
+*.log
+
+# Environment files
+.env
+
+# Maven
+.mvn/
+!mvnw
+!mvnw.cmd
+
+# Gradle
+.gradle/
+
+# Package files
+*.jar
+*.war
+*.ear
