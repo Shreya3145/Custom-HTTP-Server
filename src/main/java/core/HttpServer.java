@@ -1,5 +1,8 @@
 package core;
 
+import models.HttpRequest;
+import models.HttpResponse;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -41,7 +44,7 @@ public class HttpServer {
 
             while(isRunning){
                 Socket socket = serverSocket.accept();
-                System.out.println("Client connected");
+                System.out.println("[INFO] Client connected" + socket.getInetAddress());
 
                 threadPool.submit(() -> handleClient(socket));
             }
@@ -56,18 +59,67 @@ public class HttpServer {
 
     private void handleClient(Socket socket) {
         try {
+            //0. Setting timeout to reduce load
+            socket.setSoTimeout(5000);
             // 1. Get input/output streams from socket
             InputStream in = socket.getInputStream();
             OutputStream out = socket.getOutputStream();
-            // 2. Parse request using core.RequestParser
 
-            // 3. Route request using core.Router
-            // 4. Build response using core.ResponseBuilder
-            // 5. Write response to socket
-            // 6. Close socket
-        } catch (Exception e) {
-            e.printStackTrace();
+            while (true) {
+                // 2. Parse request using core.RequestParser
+                HttpRequest request;
+
+                try {
+                    request = RequestParser.parse(in);
+                    if (request == null) break; // client disconnected
+                } catch (IOException e) {
+                    break; // invalid or timeout → close connection
+                }
+
+                // 3. Route request using core.Router
+                HttpResponse response;
+                try {
+                    response = router.route(request);
+                } catch (Exception e) {
+                    response = new HttpResponse();
+                    response.setStatusCode(500);
+                    response.setStatusMessage("Internal Server Error");
+                    response.getHeaders().putIfAbsent("Content-Type", "text/plain");
+                    response.setBody("Internal Server Error");
+                }
+                //Enhancment: Addding a connection
+                String connection = request.getHeaders().get("Connection");
+                boolean shouldClose = (connection != null && connection.equalsIgnoreCase("close"));
+                if (shouldClose) {
+                    response.getHeaders().put("Connection", "close");
+                } else {
+                    response.getHeaders().put("Connection", "keep-alive");
+                }
+
+                // 4. Build response using core.ResponseBuilder
+                byte[] responseBytes = ResponseBuilder.build(response);
+
+                // 5. Write response to socket
+                out.write(responseBytes);
+                out.flush();
+
+                if(shouldClose) {
+                    break;
+                }
+
+            }
         }
+        catch (IOException e) {
+            sendError(socket, 400, "Bad Request");
+        }
+            finally{
+                try {
+                    // 6. Close socket
+                    socket.close();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
     }
 
     private void stop(){
@@ -79,5 +131,21 @@ public class HttpServer {
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+    private void sendError(Socket socket, int code, String message) {
+        try {
+            OutputStream out = socket.getOutputStream();
+
+            HttpResponse response = new HttpResponse();
+            response.setStatusCode(code);
+            response.setStatusMessage(message);
+            response.getHeaders().putIfAbsent("Content-Type", "text/plain");
+            response.setBody(message);
+
+            byte[] bytes = ResponseBuilder.build(response);
+            out.write(bytes);
+            out.flush();
+
+        } catch (IOException ignored) {}
     }
 }
