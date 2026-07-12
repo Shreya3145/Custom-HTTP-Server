@@ -29,6 +29,13 @@ public class Driver {
             ));
         });
 
+        router.addRoute("GET", "/users", (req, res) -> {
+            Map<String, String> params = req.getQueryParams();
+            System.out.println(params);  // Should print {id=123, name=john}
+            res.setStatusCode(200);
+            res.setBody("Got params: " + params);
+        });
+
         HttpServer server = new HttpServer(router);
         server.run();
     }

@@ -5,6 +5,7 @@ import utils.JsonUtil;
 
 import java.io.*;
 import java.util.HashMap;
+import java.util.Map;
 
 public class RequestParser {
 
@@ -13,6 +14,7 @@ public class RequestParser {
         BufferedReader reader = new BufferedReader(new InputStreamReader(in));
         String requestLine = reader.readLine();
         HashMap<String, String> headers = new HashMap<>();
+
 
         if (requestLine == null) {
             throw new IOException("Empty request");
@@ -23,15 +25,33 @@ public class RequestParser {
             throw new IOException("Invalid request line");
         }
         String method = parts[0];
-        String path = parts[1];
+        String fullPath = parts[1];
+        String path = fullPath.contains("?") ? fullPath.substring(0,fullPath.indexOf("?")) : fullPath;
+        String queryParams = fullPath.contains("?") ? fullPath.substring(fullPath.indexOf("?") + 1) : "";
         String version = parts[2];
+
+        Map<String, String> queryParamsMap = new HashMap<>();
+        if (!queryParams.isEmpty()) {
+            String[] pairs = queryParams.split("&");
+            for (String pair : pairs) {
+                String[] kv = pair.split("=");
+                if (kv.length == 2) {
+                    queryParamsMap.put(kv[0], kv[1]);
+                }
+            }
+        }
+
 
         // 2. Parse method, path, version
         HttpRequest request = new HttpRequest();
         request.setMethod(method);
         request.setPath(path);
+        request.setQueryParams(queryParamsMap);
         request.setVersion(version);
         request.setHeaders(headers);
+
+
+
 
 
         // 3. Read headers until empty line

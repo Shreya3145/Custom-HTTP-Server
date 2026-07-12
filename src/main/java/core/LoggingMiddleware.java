@@ -2,7 +2,7 @@ package core;
 
 import models.HttpRequest;
 import models.HttpResponse;
-
+import java.time.LocalDateTime;
 public class LoggingMiddleware implements Middleware{
 
     @Override
@@ -19,7 +19,9 @@ public class LoggingMiddleware implements Middleware{
         int status = res.getStatusCode();
         long timeTaken = end - start;
 
-        System.out.println(method + " " + path + " → " + status + " (" + timeTaken + " ms)");
+        LocalDateTime currentDateTime = LocalDateTime.now();
+        String timestamp =  currentDateTime.toString();
+        System.out.println(timestamp + " | " + method + " " + path + " → " + status + " (" + timeTaken + " ms)");
     }
 }
 
