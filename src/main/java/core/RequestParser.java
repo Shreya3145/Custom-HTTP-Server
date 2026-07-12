@@ -50,10 +50,6 @@ public class RequestParser {
         request.setVersion(version);
         request.setHeaders(headers);
 
-
-
-
-
         // 3. Read headers until empty line
         String headerLine;
         while ((headerLine = reader.readLine()) != null && !headerLine.isEmpty()) {
